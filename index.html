@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurante El Comelón - Sistema Interno de Gestión</title>
+    <!-- Google Fonts: Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- SIMULADOR DE ROLES DE CONTROL (Solo para pruebas del usuario) -->
+    <div class="simulation-controller">
+        <div class="sim-brand">
+            <i class="fa-solid fa-shrimp logo-icon"></i>
+            <span>EL COMELÓN</span>
+            <small>SIMULADOR</small>
+        </div>
+        <div class="role-selector-pills">
+            <button class="role-pill active" onclick="switchRole('login')">
+                <i class="fa-solid fa-lock"></i> Login
+            </button>
+            <button class="role-pill" id="btn-role-mozo" onclick="switchRole('mozo')" disabled>
+                <i class="fa-solid fa-utensils"></i> Mozo
+            </button>
+            <button class="role-pill" id="btn-role-cocina" onclick="switchRole('cocina')" disabled>
+                <i class="fa-solid fa-fire-burner"></i> Cocina
+            </button>
+            <button class="role-pill" id="btn-role-caja" onclick="switchRole('caja')" disabled>
+                <i class="fa-solid fa-cash-register"></i> Caja
+            </button>
+            <button class="role-pill" id="btn-role-admin" onclick="switchRole('admin')" disabled>
+                <i class="fa-solid fa-user-gear"></i> Admin
+            </button>
+        </div>
+        <div class="user-session-info" id="session-info">
+            <span class="status-dot offline"></span>
+            <span id="session-username">Sin Sesión</span>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR PRINCIPAL DE PANTALLAS -->
+    <main id="app-container">
+
+        <!-- 1. PANTALLA DE LOGIN (VISTA GENERAL) -->
+        <section id="view-login" class="view-section active">
+            <div class="login-wrapper">
+                <div class="login-banner">
+                    <div class="banner-overlay">
+                        <h2>El sabor marino en el corazón de Sechura</h2>
+                        <p>Platos criollos, mariscos frescos y la calidez norteña en cada detalle.</p>
+                        <div class="banner-badges">
+                            <span><i class="fa-solid fa-circle-check"></i> Comandas Digitales</span>
+                            <span><i class="fa-solid fa-circle-check"></i> Cocina en Tiempo Real</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="login-panel">
+                    <div class="login-header">
+                        <i class="fa-solid fa-shrimp big-logo"></i>
+                        <h1>El Comelón</h1>
+                        <p>Sistema Web Interno</p>
+                    </div>
+                    <form id="login-form" onsubmit="handleLogin(event)">
+                        <div class="form-group">
+                            <label for="username"><i class="fa-regular fa-user"></i> Usuario o Correo</label>
+                            <input type="text" id="username" placeholder="ej: lesly_admin o maria_mozo" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="password"><i class="fa-regular fa-key"></i> Contraseña</label>
+                            <div class="password-input-wrapper">
+                                <input type="password" id="password" placeholder="••••••••" required>
+                            </div>
+                        </div>
+                        <div class="form-options">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="remember">
+                                <span class="custom-checkbox"></span> Recordarme
+                            </label>
+                        </div>
+                        <button type="submit" class="btn-primary btn-block">Ingresar</button>
+                    </form>
+                    <div class="login-footer">
+                        <p>Demostración de Cuentas:</p>
+                        <div class="demo-accounts">
+                            <span onclick="fillLogin('lesly_admin', '1234')">lesly_admin (Admin)</span>
+                            <span onclick="fillLogin('pedro_mozo', '1234')">pedro_mozo (Mozo)</span>
+                            <span onclick="fillLogin('carlos_chef', '1234')">carlos_chef (Chef)</span>
+                            <span onclick="fillLogin('ana_cajera', '1234')">ana_cajera (Cajera)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. PANTALLA MOZO (MESAS & TOMA DE PEDIDOS) -->
+        <section id="view-mozo" class="view-section">
+            <!-- VISTA A: MAPA DE MESAS -->
+            <div id="mozo-tables-map" class="sub-view active">
+                <div class="view-header-title">
+                    <h2>Panel de Salón - Mapa de Mesas</h2>
+                    <p>Gestiona los estados de atención y crea comandas para las 14 mesas del local.</p>
+                </div>
+                <div class="status-legend">
+                    <div class="legend-item"><span class="legend-dot libre"></span> Libre</div>
+                    <div class="legend-item"><span class="legend-dot ocupada"></span> Ocupada (Consumiendo)</div>
+                    <div class="legend-item"><span class="legend-dot atendida"></span> Cocina Entregada</div>
+                    <div class="legend-item"><span class="legend-dot por-cobrar"></span> Pre-cuenta Emitida</div>
+                </div>
+                <div class="tables-grid" id="tables-container">
+                    <!-- Mesas dinámicas se inyectan aquí -->
+                </div>
+            </div>
+
+            <!-- VISTA B: TOMA DE PEDIDO -->
+            <div id="mozo-order-taking" class="sub-view">
+                <div class="order-taking-layout">
+                    <!-- Catálogo de Platos (Izquierda) -->
+                    <div class="catalog-panel">
+                        <div class="catalog-header">
+                            <button class="btn-back" onclick="showTablesMap()">
+                                <i class="fa-solid fa-arrow-left"></i> Volver a Mesas
+                            </button>
+                            <h3 id="order-title-mesa">Nuevo Pedido - Mesa 0</h3>
+                            <div class="search-bar">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="search-dishes" placeholder="Buscar platos..." oninput="filterCatalog()">
+                            </div>
+                        </div>
+                        <div class="category-tabs" id="category-tabs-container">
+                            <button class="cat-tab active" onclick="filterCategory('todos')">Todos</button>
+                            <button class="cat-tab" onclick="filterCategory('entradas')">Entradas</button>
+                            <button class="cat-tab" onclick="filterCategory('fondos')">Platos Principales</button>
+                            <button class="cat-tab" onclick="filterCategory('postres')">Postres</button>
+                            <button class="cat-tab" onclick="filterCategory('bebidas')">Bebidas</button>
+                        </div>
+                        <div class="catalog-grid" id="catalog-container">
+                            <!-- Platos inyectados dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Detalle del Pedido Actual (Derecha) -->
+                    <div class="order-sidebar">
+                        <div class="sidebar-header">
+                            <h4>Detalle del Pedido</h4>
+                            <span class="badge" id="order-status-badge">NUEVO</span>
+                        </div>
+                        <div class="order-items-list" id="order-items-container">
+                            <!-- Items del carrito -->
+                        </div>
+                        <div class="order-summary-box">
+                            <div class="summary-line">
+                                <span>Subtotal</span>
+                                <span id="order-subtotal">S/ 0.00</span>
+                            </div>
+                            <div class="summary-line">
+                                <span>IGV (18%)</span>
+                                <span id="order-igv">S/ 0.00</span>
+                            </div>
+                            <div class="summary-line total">
+                                <span>Total</span>
+                                <span id="order-total">S/ 0.00</span>
+                            </div>
+                            <div class="order-actions">
+                                <button class="btn-secondary" onclick="showTablesMap()">Cancelar</button>
+                                <button class="btn-primary" id="btn-send-kitchen" onclick="sendOrderToKitchen()">
+                                    <i class="fa-solid fa-paper-plane"></i> Enviar a Cocina
+                                </button>
+                                <button class="btn-accent hidden" id="btn-issue-precuenta" onclick="issuePrecuenta()">
+                                    <i class="fa-solid fa-file-invoice-dollar"></i> Emitir Pre-cuenta
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. PANTALLA COCINA (TABLERO KANBAN) -->
+        <section id="view-cocina" class="view-section">
+            <div class="view-header-title">
+                <h2>Panel de Control de Cocina</h2>
+                <p>Monitoreo y despacho de comandas en tiempo real. RNF-03 (Despacho inmediato).</p>
+            </div>
+            <div class="kitchen-kanban">
+                <!-- Columna 1: En Cola -->
+                <div class="kanban-column">
+                    <div class="column-header en-cola">
+                        <h3><i class="fa-regular fa-clock"></i> En Cola</h3>
+                        <span class="column-count" id="count-cola">0</span>
+                    </div>
+                    <div class="kanban-cards-container" id="kitchen-cola">
+                        <!-- Tarjetas de comandas -->
+                    </div>
+                </div>
+
+                <!-- Columna 2: En Preparación -->
+                <div class="kanban-column">
+                    <div class="column-header preparando">
+                        <h3><i class="fa-solid fa-fire-burner"></i> Preparando</h3>
+                        <span class="column-count" id="count-preparando">0</span>
+                    </div>
+                    <div class="kanban-cards-container" id="kitchen-preparando">
+                        <!-- Tarjetas de comandas -->
+                    </div>
+                </div>
+
+                <!-- Columna 3: Listos para Servir -->
+                <div class="kanban-column">
+                    <div class="column-header listos">
+                        <h3><i class="fa-regular fa-circle-check"></i> Listos</h3>
+                        <span class="column-count" id="count-listos">0</span>
+                    </div>
+                    <div class="kanban-cards-container" id="kitchen-listos">
+                        <!-- Tarjetas de comandas -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. PANTALLA CAJA (FACTURACIÓN & ARQUEO) -->
+        <section id="view-caja" class="view-section">
+            <div class="caja-layout">
+                <!-- Control de Caja Diaria y Arqueo (Izquierda) -->
+                <div class="caja-main">
+                    <div class="view-header-title">
+                        <h2>Gestión de Caja y Facturación</h2>
+                        <p>Realiza la apertura/cierre de turnos y emite comprobantes de pago autorizados.</p>
+                    </div>
+                    
+                    <div class="caja-cards-row">
+                        <!-- Estado de la caja -->
+                        <div class="dashboard-card status-card">
+                            <div class="card-icon"><i class="fa-solid fa-vault"></i></div>
+                            <div class="card-details">
+                                <h4 id="caja-status-text">Caja Cerrada</h4>
+                                <p>Turno del día</p>
+                            </div>
+                        </div>
+                        <!-- Dinero en caja -->
+                        <div class="dashboard-card">
+                            <h3>S/ <span id="caja-current-balance">0.00</span></h3>
+                            <p>Saldo en Efectivo (Esperado)</p>
+                        </div>
+                        <div class="dashboard-card">
+                            <h3>S/ <span id="caja-total-sales">0.00</span></h3>
+                            <p>Ventas Totales Registradas</p>
+                        </div>
+                    </div>
+
+                    <!-- Panel de Acción Rápida (Caja Cerrada o Abierta) -->
+                    <div class="caja-action-panel card-box" id="caja-open-close-panel">
+                        <h3>Apertura de Caja</h3>
+                        <p>Ingrese el saldo inicial de efectivo ("sencillo") para habilitar las operaciones de venta del día.</p>
+                        <div class="inline-form">
+                            <input type="number" id="caja-initial-amount" placeholder="Sencillo inicial (Ej: 150.00)">
+                            <button class="btn-primary" onclick="openCaja()">Iniciar Turno</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Mesas por Cobrar (Activa solo cuando la caja está abierta) -->
+                    <div class="caja-sales-table card-box hidden" id="caja-billing-tables-panel">
+                        <h3>Cuentas Pendientes por Cobrar</h3>
+                        <div class="tables-to-bill-grid" id="tables-to-bill-container">
+                            <!-- Mesas con estado ocupada, atendida o por cobrar -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Facturación Rápida / Detalle de Cobro (Derecha) -->
+                <div class="caja-billing-sidebar" id="billing-sidebar">
+                    <div class="card-box">
+                        <h3>Facturación Electrónica SUNAT</h3>
+                        <p class="section-desc">Seleccione una mesa para iniciar el cobro y la emisión del comprobante.</p>
+                        
+                        <div id="billing-detail-container" class="hidden">
+                            <div class="billing-mesa-info">
+                                <span id="bill-mesa-title">Mesa 4</span>
+                                <span class="badge atendida" id="bill-mesa-status">Entregado</span>
+                            </div>
+                            
+                            <hr class="divider">
+
+                            <!-- Formulario de Emisión -->
+                            <div class="billing-form">
+                                <div class="form-group">
+                                    <label>Tipo de Comprobante</label>
+                                    <div class="segmented-control">
+                                        <button class="segment-btn active" id="btn-bill-boleta" onclick="setDocumentType('boleta')">Boleta</button>
+                                        <button class="segment-btn" id="btn-bill-factura" onclick="setDocumentType('factura')">Factura</button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label id="lbl-doc-num" for="bill-doc-number">DNI del Cliente</label>
+                                    <div class="input-with-action">
+                                        <input type="text" id="bill-doc-number" placeholder="Ej: 72839485" oninput="autoSearchClient()">
+                                        <button class="btn-icon" onclick="searchClientAPI()"><i class="fa-solid fa-magnifying-glass"></i></button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bill-client-name">Nombres / Razón Social</label>
+                                    <input type="text" id="bill-client-name" placeholder="Relleno automático o manual">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bill-client-email">Correo Electrónico (Opcional)</label>
+                                    <input type="email" id="bill-client-email" placeholder="Para envío de comprobante">
+                                </div>
+                                <div class="form-group">
+                                    <label>Método de Pago</label>
+                                    <select id="bill-payment-method">
+                                        <option value="efectivo">Efectivo</option>
+                                        <option value="yape">Yape</option>
+                                        <option value="plin">Plin</option>
+                                        <option value="tarjeta">Tarjeta de Crédito/Débito</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <hr class="divider">
+
+                            <div class="bill-totals">
+                                <div class="summary-line">
+                                    <span>Monto a Pagar</span>
+                                    <strong id="bill-total-amount">S/ 0.00</strong>
+                                </div>
+                            </div>
+
+                            <button class="btn-accent btn-block" onclick="processPayment()">
+                                <i class="fa-solid fa-receipt"></i> Registrar Pago y Emitir SUNAT
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. PANTALLA ADMIN (PERSONAL & REPORTES) -->
+        <section id="view-admin" class="view-section">
+            <div class="admin-layout">
+                <!-- Navegación interna del administrador -->
+                <div class="admin-tabs">
+                    <button class="admin-tab active" onclick="switchAdminTab('staff')">
+                        <i class="fa-solid fa-users"></i> Control de Personal
+                    </button>
+                    <button class="admin-tab" onclick="switchAdminTab('inventory')">
+                        <i class="fa-solid fa-boxes-stacked"></i> Kardex de Insumos
+                    </button>
+                    <button class="admin-tab" onclick="switchAdminTab('reports')">
+                        <i class="fa-solid fa-chart-pie"></i> Reportes del Negocio
+                    </button>
+                </div>
+
+                <!-- PESTAÑA A: CONTROL DE PERSONAL -->
+                <div id="admin-tab-staff" class="admin-tab-content active">
+                    <div class="view-header-title admin-header-flex">
+                        <div>
+                            <h2>Gestión de Colaboradores</h2>
+                            <p>Administra los accesos, roles y el estado de asistencia de tu equipo de 10 trabajadores.</p>
+                        </div>
+                        <button class="btn-primary" onclick="openStaffModal()">
+                            <i class="fa-solid fa-plus"></i> Nuevo Personal
+                        </button>
+                    </div>
+
+                    <div class="staff-filters">
+                        <button class="filter-pill active" onclick="filterStaff('todos')">Todos</button>
+                        <button class="filter-pill" onclick="filterStaff('mozo')">Mozos</button>
+                        <button class="filter-pill" onclick="filterStaff('cajero')">Cajeros</button>
+                        <button class="filter-pill" onclick="filterStaff('chef')">Cocina</button>
+                        <button class="filter-pill" onclick="filterStaff('admin')">Admin</button>
+                    </div>
+
+                    <div class="staff-grid" id="staff-container">
+                        <!-- Tarjetas de personal inyectadas -->
+                    </div>
+                </div>
+
+                <!-- PESTAÑA B: CONTROL DE KARDEX E INVENTARIO -->
+                <div id="admin-tab-inventory" class="admin-tab-content">
+                    <div class="view-header-title">
+                        <h2>Control de Inventario y Kardex Físico</h2>
+                        <p>Monitorea en tiempo real el stock de insumos básicos. RNF-06 (Conexión SUNAT y Alertas).</p>
+                    </div>
+                    <div class="inventory-dashboard card-box">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>Insumo</th>
+                                    <th>Stock Actual</th>
+                                    <th>Stock Mínimo</th>
+                                    <th>Unidad</th>
+                                    <th>Estado</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body">
+                                <!-- Filas de inventario -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA C: REPORTES ADMINISTRATIVOS -->
+                <div id="admin-tab-reports" class="admin-tab-content">
+                    <div class="view-header-title">
+                        <h2>Reportes Administrativos de Desempeño</h2>
+                        <p>Visualiza el flujo de ventas, horas punta y rotación de platos del día.</p>
+                    </div>
+                    <div class="reports-grid">
+                        <div class="card-box chart-card">
+                            <h3>Ventas por Hora (Pico Almuerzo)</h3>
+                            <div class="bar-chart-mock">
+                                <div class="chart-bar" style="height: 15%;" label="11:00"></div>
+                                <div class="chart-bar" style="height: 35%;" label="12:00"></div>
+                                <div class="chart-bar highlight" style="height: 90%;" label="13:00"></div>
+                                <div class="chart-bar highlight" style="height: 95%;" label="14:00"></div>
+                                <div class="chart-bar" style="height: 50%;" label="15:00"></div>
+                                <div class="chart-bar" style="height: 20%;" label="16:00"></div>
+                            </div>
+                        </div>
+                        <div class="card-box text-report-card">
+                            <h3>Rotación de Platos (Más Vendidos)</h3>
+                            <ul class="ranking-list" id="ranking-list-container">
+                                <!-- Ranking de platos -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL GENERAL: AVISO / ÉXITO / ALERTA -->
+    <div class="modal-overlay hidden" id="modal-container">
+        <div class="modal-box">
+            <div class="modal-status-icon" id="modal-icon">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 id="modal-title">¡Operación Exitosa!</h3>
+            <p id="modal-message">El proceso se completó correctamente.</p>
+            <div class="modal-actions">
+                <button class="btn-primary btn-block" id="btn-modal-close" onclick="closeModal()">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDICIÓN / ADICIÓN DE PERSONAL -->
+    <div class="modal-overlay hidden" id="modal-staff-form">
+        <div class="modal-box staff-modal">
+            <h3 id="staff-modal-title">Agregar Nuevo Personal</h3>
+            <form id="staff-form-element" onsubmit="saveStaffMember(event)">
+                <input type="hidden" id="staff-edit-id">
+                <div class="form-group">
+                    <label for="staff-name">Nombres y Apellidos</label>
+                    <input type="text" id="staff-name" required placeholder="Ej: Pedro Infante">
+                </div>
+                <div class="form-group">
+                    <label for="staff-dni">DNI</label>
+                    <input type="text" id="staff-dni" required maxlength="8" placeholder="Ej: 45293849">
+                </div>
+                <div class="form-group">
+                    <label for="staff-role">Rol en el Sistema</label>
+                    <select id="staff-role" required>
+                        <option value="mozo">Mozo (Toma Pedidos)</option>
+                        <option value="cajero">Cajero / Recepcionista</option>
+                        <option value="chef">Chef / Ayudante de Cocina</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="staff-username">Nombre de Usuario</label>
+                    <input type="text" id="staff-username" required placeholder="Ej: pedro_mozo">
+                </div>
+                <div class="form-group">
+                    <label for="staff-status">Estado</label>
+                    <select id="staff-status">
+                        <option value="activo">Activo</option>
+                        <option value="inactivo">Inactivo</option>
+                    </select>
+                </div>
+                <div class="modal-actions flex-row">
+                    <button type="button" class="btn-secondary" onclick="closeStaffModal()">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="btn-staff-submit">Guardar Colaborador</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETALLE COMANDA KITCHEN -->
+    <div class="modal-overlay hidden" id="modal-kitchen-detail">
+        <div class="modal-box">
+            <h3 id="kitchen-detail-title">Mesa 4 - Ticket #007</h3>
+            <p>Mozo: <span id="kitchen-detail-waiter">María</span> | Espera: <span id="kitchen-detail-time">8 min</span></p>
+            <hr class="divider">
+            <ul class="kitchen-items-list" id="kitchen-detail-items">
+                <!-- Items de comanda se inyectan -->
+            </ul>
+            <div class="modal-actions flex-row" id="kitchen-modal-actions">
+                <!-- Botones dinámicos según estado -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TICKET / COMPROBANTE EMITIDO -->
+    <div class="modal-overlay hidden" id="modal-ticket-receipt">
+        <div class="modal-box ticket-receipt-modal">
+            <div class="ticket-brand">
+                <i class="fa-solid fa-shrimp"></i>
+                <h2>EL COMELÓN</h2>
+                <p>RESTAURANT EL COMELON S.A.C.</p>
+                <p>RUC: 10419452161</p>
+                <p>Sechura - Piura</p>
+            </div>
+            <div class="ticket-meta">
+                <p><strong>Nro. Comprobante:</strong> <span id="ticket-number">B001-0004523</span></p>
+                <p><strong>Fecha:</strong> <span id="ticket-date">04-07-2026 22:30</span></p>
+                <p><strong>Cliente:</strong> <span id="ticket-client-name">Público en General</span></p>
+                <p id="ticket-doc-field"><strong>DNI:</strong> <span id="ticket-doc-val">00000000</span></p>
+            </div>
+            <hr class="ticket-divider">
+            <table class="ticket-table">
+                <thead>
+                    <tr>
+                        <th>Cant.</th>
+                        <th>Plato</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="ticket-items-body">
+                    <!-- Filas del ticket -->
+                </tbody>
+            </table>
+            <hr class="ticket-divider">
+            <div class="ticket-totals">
+                <div class="ticket-total-line">
+                    <span>OP. GRAVADA</span>
+                    <span id="ticket-op-gravada">S/ 0.00</span>
+                </div>
+                <div class="ticket-total-line">
+                    <span>I.G.V. (18%)</span>
+                    <span id="ticket-igv">S/ 0.00</span>
+                </div>
+                <div class="ticket-total-line grand-total">
+                    <span>TOTAL A PAGAR</span>
+                    <span id="ticket-grand-total">S/ 0.00</span>
+                </div>
+            </div>
+            <hr class="ticket-divider">
+            <div class="ticket-sunat">
+                <div class="sunat-qr-mock">
+                    <!-- Simulación de código QR -->
+                    <i class="fa-solid fa-qrcode"></i>
+                </div>
+                <div class="sunat-hash">
+                    <p>Representación impresa de la <span id="ticket-type-text">Boleta de Venta Electrónica</span>.</p>
+                    <p>Autorizado por SUNAT mediante PSE. Hash: <span id="ticket-hash-text">4d2b7c...</span></p>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-primary btn-block" onclick="closeTicketModal()">Aceptar y Liberar Mesa</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
